@@ -174,7 +174,7 @@ def test_newer_go_mod_triggers_rebuild(tmp_path: Path):
 def test_stale_binary_without_go_warns_and_runs(tmp_path: Path):
     proj, launcher, _binary = _make_mini_project(tmp_path)
     env = {
-        "PATH": _path_without_go(),
+        "PATH": _make_path_without_tool(tmp_path, "go"),
         "HOME": str(tmp_path / "empty-home"),
     }
 
