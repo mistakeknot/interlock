@@ -1,60 +1,19 @@
 ---
 name: coordination-protocol
-description: Use when multiple agents are editing the same repository — guides the reserve-work-release workflow to prevent file conflicts and lost work
+description: Deprecated compatibility shim redirecting to clavain:aleph-beads — multi-agent file reservations and coordination via Interlock MCP.
 ---
 
-## Overview
+# Coordination Protocol (Compatibility Shim)
 
-Interlock provides file-level coordination for multi-agent sessions. Core principle: reserve before editing, release when done. This prevents silent overwrites and merge conflicts between concurrent agents.
+> **Deprecated:** `interlock:coordination-protocol` has been consolidated into **`clavain:aleph-beads`**. Load and follow `clavain:aleph-beads` (and its `references/holds-and-coordination.md`) instead. The Interlock MCP server, hooks, and `/interlock:*` commands remain active in this plugin.
 
-## Prerequisites
+## Canonical Target
 
-- Agent must be registered via `/interlock:join` before reserving files
-- intermute service must be running (verify with `/interlock:status`)
+- **Primary skill:** `clavain:aleph-beads`
 
-## The Workflow
+## Minimal Inline Fallback (Only If `clavain` Is Unavailable)
 
-### 1. RESERVE: Before editing, call `reserve_files` with file patterns
-- Specify a reason (what you're doing)
-- Set appropriate TTL (default: 15 minutes)
-- If conflict returned, switch to conflict-recovery skill
-
-### 2. WORK: Edit reserved files normally
-- Call `my_reservations` to verify what you hold
-- Extend reservation if work takes longer than expected
-
-### 3. RELEASE: After done, call `release_files` or `release_all`
-- Release as soon as edits are committed
-- Stop hook auto-releases on session end (safety net, not primary)
-
-## MCP Tools Quick Reference
-
-| Tool | Purpose |
-|------|---------|
-| `reserve_files` | Reserve files by glob pattern before editing |
-| `release_files` | Release specific file reservations |
-| `release_all` | Release all your reservations at once |
-| `check_conflicts` | Check if files are reserved by another agent |
-| `my_reservations` | List your current reservations |
-| `list_agents` | Show all active agents in the project |
-| `send_message` | Send a message to another agent |
-| `fetch_inbox` | Check messages from other agents |
-| `request_release` | Ask another agent to release their reservation |
-| `negotiate_release` | Request release with urgency, thread tracking, and optional wait |
-| `respond_to_release` | Reply to a negotiation by releasing now or deferring with ETA |
-
-## Best Practices
-
-- **Reserve narrowly** — reserve specific files, not entire directories
-- **Short TTLs** — 15 minutes default; extend only if needed
-- **Release early** — release as soon as you commit, don't hold until session end
-- **Check before reserving** — call `check_conflicts` before `reserve_files` to avoid surprise 409s
-- **Include a reason** — helps other agents understand why files are held
-- **One concern per reservation** — separate reservations for separate tasks
-
-## Common Mistakes
-
-- Reserving too broadly (e.g., `src/**`) — reserve only files you will edit
-- Forgetting to release after committing — always `release_files` or `release_all` after `git commit`
-- Ignoring conflict responses — if `reserve_files` returns a conflict, do NOT edit the file; the git pre-commit hook will block the commit
-- Not joining first — `reserve_files` fails if agent is not registered; run `/interlock:join` first
+1. Register with `/interlock:join` and verify status via `/interlock:status` (`list_agents`, `my_reservations`).
+2. Before editing shared files, call `reserve_files` (with reason + TTL) and `check_conflicts`; if blocked, follow `clavain:aleph-beads` conflict recovery.
+3. Coordinate overlaps via `send_message`, `fetch_inbox`, `request_release`, `negotiate_release`, and `respond_to_release`.
+4. Release reservations promptly when finished via `release_files` or `release_all`.
