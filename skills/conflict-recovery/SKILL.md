@@ -5,13 +5,13 @@ description: Deprecated compatibility shim redirecting to clavain:aleph-beads â€
 
 # Conflict Recovery (Compatibility Shim)
 
-> **Deprecated:** `interlock:conflict-recovery` has been consolidated into **`clavain:aleph-beads`**. Load and follow `clavain:aleph-beads` (and its `references/holds-and-coordination.md`) instead. The Interlock MCP server, hooks, and `/interlock:*` commands remain active in this plugin.
+> **Deprecated:** `interlock:conflict-recovery` has been consolidated into **`clavain:aleph-beads`**. Load and follow `clavain:aleph-beads` (and its `references/file-coordination.md`) instead. The Interlock MCP server, hooks, and `/interlock:*` commands remain active in this plugin.
 
 ## Canonical Target
 
 - **Primary skill:** `clavain:aleph-beads`
 
-## Minimal Inline Fallback (Only If `clavain` Is Unavailable)
+## Minimal Inline Fallback (Only If `clavain:aleph-beads` Is Unavailable)
 
 1. Run `check_conflicts` to inspect the holder, pattern, bead ID, and TTL.
 2. Call `negotiate_release` (or `request_release` + `send_message`) and inspect `fetch_inbox` for a reply.

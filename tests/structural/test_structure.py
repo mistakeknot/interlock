@@ -267,6 +267,8 @@ class TestSkills:
         )
         assert len(content.encode("utf-8")) <= 2048, f"{skill} exceeds shim budget"
         assert "clavain:aleph-beads" in content
+        assert "references/file-coordination.md" in content
+        assert "holds-and-coordination.md" not in content
         assert "deprecated" in content.lower()
         assert f"use interlock:{skill}" not in content.lower()
 

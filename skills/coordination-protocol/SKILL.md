@@ -5,13 +5,13 @@ description: Deprecated compatibility shim redirecting to clavain:aleph-beads â€
 
 # Coordination Protocol (Compatibility Shim)
 
-> **Deprecated:** `interlock:coordination-protocol` has been consolidated into **`clavain:aleph-beads`**. Load and follow `clavain:aleph-beads` (and its `references/holds-and-coordination.md`) instead. The Interlock MCP server, hooks, and `/interlock:*` commands remain active in this plugin.
+> **Deprecated:** `interlock:coordination-protocol` has been consolidated into **`clavain:aleph-beads`**. Load and follow `clavain:aleph-beads` (and its `references/file-coordination.md`) instead. The Interlock MCP server, hooks, and `/interlock:*` commands remain active in this plugin.
 
 ## Canonical Target
 
 - **Primary skill:** `clavain:aleph-beads`
 
-## Minimal Inline Fallback (Only If `clavain` Is Unavailable)
+## Minimal Inline Fallback (Only If `clavain:aleph-beads` Is Unavailable)
 
 1. Register with `/interlock:join` and verify status via `/interlock:status` (`list_agents`, `my_reservations`).
 2. Before editing shared files, call `reserve_files` (with reason + TTL) and `check_conflicts`; if blocked, follow `clavain:aleph-beads` conflict recovery.
