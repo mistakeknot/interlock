@@ -260,6 +260,18 @@ class TestSkills:
         ]:
             assert tool in content, f"Missing tool reference: {tool}"
 
+    @pytest.mark.parametrize("skill", ["coordination-protocol", "conflict-recovery"])
+    def test_skill_shims_redirect_to_aleph_beads(self, project_root, skill):
+        content = (project_root / "skills" / skill / "SKILL.md").read_text(
+            encoding="utf-8"
+        )
+        assert len(content.encode("utf-8")) <= 2048, f"{skill} exceeds shim budget"
+        assert "clavain:aleph-beads" in content
+        assert "references/file-coordination.md" in content
+        assert "holds-and-coordination.md" not in content
+        assert "deprecated" in content.lower()
+        assert f"use interlock:{skill}" not in content.lower()
+
 
 class TestGitHook:
     def test_precommit_hook_exists(self, project_root):
