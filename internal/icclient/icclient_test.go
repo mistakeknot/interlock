@@ -10,8 +10,8 @@ import (
 
 // findIC returns the path to the ic binary with coordination support. It checks:
 // 1. IC_TEST_BIN env var (pre-built binary for CI)
-// 2. Pre-built binary in intercore source tree (has latest features)
-// 3. PATH lookup (may be stale — checked last)
+// 2. PATH lookup (matches the installed schema)
+// 3. Pre-built binary in the intercore source tree (may be stale)
 // Skips the test if no binary is found.
 func findIC(t *testing.T) string {
 	t.Helper()
@@ -23,7 +23,13 @@ func findIC(t *testing.T) string {
 		}
 	}
 
-	// 2. Check pre-built binary in intercore source tree (preferred — has latest code).
+	// 2. Check PATH (the installed ic matches the schema of the active toolchain).
+	if bin, err := exec.LookPath("ic"); err == nil {
+		return bin
+	}
+
+	// 3. Pre-built binary in the intercore source tree (can be older than the installed one;
+	// a stale build fails with "database schema version is newer").
 	icSrc := filepath.Join("..", "..", "..", "..", "core", "intercore")
 	preBuild := filepath.Join(icSrc, "ic")
 	if abs, err := filepath.Abs(preBuild); err == nil {
@@ -32,17 +38,13 @@ func findIC(t *testing.T) string {
 		}
 	}
 
-	// 3. Check PATH (may be stale).
-	if bin, err := exec.LookPath("ic"); err == nil {
-		return bin
-	}
-
 	t.Skip("ic binary not found — set IC_TEST_BIN, build core/intercore/ic, or put ic on PATH")
 	return ""
 }
 
-// setupClient creates a Client with a temp project directory containing .clavain/.
-// The ic binary resolves its DB by walking up from CWD.
+// setupClient creates a Client with an isolated temp project directory containing
+// its own initialized .clavain/intercore.db so ic never walks up to a shared
+// ancestor database (e.g., /tmp/.clavain/intercore.db).
 func setupClient(t *testing.T) *Client {
 	t.Helper()
 	binPath := findIC(t)
@@ -51,6 +53,12 @@ func setupClient(t *testing.T) *Client {
 	clavainDir := filepath.Join(projDir, ".clavain")
 	if err := os.MkdirAll(clavainDir, 0755); err != nil {
 		t.Fatalf("mkdir .clavain: %v", err)
+	}
+
+	initCmd := exec.Command(binPath, "--db=.clavain/intercore.db", "init")
+	initCmd.Dir = projDir
+	if out, err := initCmd.CombinedOutput(); err != nil {
+		t.Fatalf("ic init: %v: %s", err, out)
 	}
 
 	c := &Client{binary: binPath}
@@ -154,8 +162,12 @@ func TestClient_ReleaseAll(t *testing.T) {
 	ctx := context.Background()
 
 	// Create two reservations for the same agent.
-	c.Reserve(ctx, "agent-x", "/proj", "a.go", "r1", 900, true)
-	c.Reserve(ctx, "agent-x", "/proj", "b.go", "r2", 900, true)
+	if _, err := c.Reserve(ctx, "agent-x", "/proj", "a.go", "r1", 900, true); err != nil {
+		t.Fatalf("reserve a.go: %v", err)
+	}
+	if _, err := c.Reserve(ctx, "agent-x", "/proj", "b.go", "r2", 900, true); err != nil {
+		t.Fatalf("reserve b.go: %v", err)
+	}
 
 	n, err := c.ReleaseAll(ctx, "agent-x", "/proj")
 	if err != nil {
@@ -170,7 +182,9 @@ func TestClient_List(t *testing.T) {
 	c := setupClient(t)
 	ctx := context.Background()
 
-	c.Reserve(ctx, "agent-list", "/proj", "pkg/*.go", "listing", 900, true)
+	if _, err := c.Reserve(ctx, "agent-list", "/proj", "pkg/*.go", "listing", 900, true); err != nil {
+		t.Fatalf("reserve pkg/*.go: %v", err)
+	}
 
 	raw, err := c.List(ctx, "agent-list", "/proj")
 	if err != nil {
